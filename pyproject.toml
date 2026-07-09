@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "picsha"
-version = "0.1.0"
+version = "0.2.0"
 description = "Official Python SDK for Picsha AI - Store, Encode, Understand."
 authors = ["Peter <peter@picsha.ai>"] # Assumed from path, will configure accordingly
 readme = "README.md"

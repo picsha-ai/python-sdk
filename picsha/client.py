@@ -17,7 +17,7 @@ class BaseClient:
         self.base_url = base_url or self.DEFAULT_BASE_URL
         self.headers = {
             "Authorization": f"Bearer {self.api_key}",
-            "User-Agent": "picsha-python-sdk/0.1.0"
+            "User-Agent": "picsha-python-sdk/0.2.0"
         }
 
     def _handle_error(self, response: httpx.Response):
@@ -43,13 +43,20 @@ class Client(BaseClient):
             self._handle_error(response)
         return response.json()
 
-    def search(self, query: str, mode: str = "ai", limit: int = 10, offset: int = 0) -> SearchResult:
-        data = self._request("GET", "search", params={
-            "q": query, "mode": mode, "limit": limit, "offset": offset
-        })
+    def search(self, query: str, mode: str = "ai", limit: int = 10, page: int = 1,
+               threshold: float = 0.6, sort: str = "relevance") -> SearchResult:
+        """Search assets via POST /v1/search.
+
+        mode: "ai" (hybrid semantic vector search) or "standard" (keyword/tag match).
+        """
+        data = self._request(
+            "POST", "search",
+            params={"page": page, "limit": limit},
+            json={"query": query, "mode": mode, "threshold": threshold, "sort": sort},
+        )
         return SearchResult(**data)
 
-    def upload(self, file_path: str, tags: Optional[List[str]] = None, metadata: Optional[Dict[str, Any]] = None) -> UploadResult:
+    def upload(self, file_path: str, tags: Optional[List[str]] = None, metadata: Optional[Dict[str, Any]] = None, ephemeral: bool = False, config: Optional[Dict[str, Any]] = None) -> UploadResult:
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"File not found: {file_path}")
             
@@ -60,10 +67,17 @@ class Client(BaseClient):
         if metadata:
             import json
             data["metadata"] = json.dumps(metadata)
+        if config:
+            import json
+            data["config"] = json.dumps(config)
+            
+        params = {}
+        if ephemeral:
+            params["ephemeral"] = "true"
             
         with open(file_path, "rb") as f:
             files = {"file": (filename, f)}
-            response_data = self._request("POST", "upload", data=data, files=files)
+            response_data = self._request("POST", "assets", params=params, data=data, files=files)
             
         return UploadResult(**response_data)
 
@@ -81,13 +95,20 @@ class AsyncClient(BaseClient):
             self._handle_error(response)
         return response.json()
 
-    async def search(self, query: str, mode: str = "ai", limit: int = 10, offset: int = 0) -> SearchResult:
-        data = await self._request("GET", "search", params={
-            "q": query, "mode": mode, "limit": limit, "offset": offset
-        })
+    async def search(self, query: str, mode: str = "ai", limit: int = 10, page: int = 1,
+                     threshold: float = 0.6, sort: str = "relevance") -> SearchResult:
+        """Search assets via POST /v1/search.
+
+        mode: "ai" (hybrid semantic vector search) or "standard" (keyword/tag match).
+        """
+        data = await self._request(
+            "POST", "search",
+            params={"page": page, "limit": limit},
+            json={"query": query, "mode": mode, "threshold": threshold, "sort": sort},
+        )
         return SearchResult(**data)
 
-    async def upload(self, file_path: str, tags: Optional[List[str]] = None, metadata: Optional[Dict[str, Any]] = None) -> UploadResult:
+    async def upload(self, file_path: str, tags: Optional[List[str]] = None, metadata: Optional[Dict[str, Any]] = None, ephemeral: bool = False, config: Optional[Dict[str, Any]] = None) -> UploadResult:
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"File not found: {file_path}")
             
@@ -98,13 +119,20 @@ class AsyncClient(BaseClient):
         if metadata:
             import json
             data["metadata"] = json.dumps(metadata)
+        if config:
+            import json
+            data["config"] = json.dumps(config)
+            
+        params = {}
+        if ephemeral:
+            params["ephemeral"] = "true"
             
         with open(file_path, "rb") as f:
             # We read bytes into memory for V1 async simplified uploads via httpx
             file_bytes = f.read()
             
         files = {"file": (filename, file_bytes)}
-        response_data = await self._request("POST", "upload", data=data, files=files)
+        response_data = await self._request("POST", "assets", params=params, data=data, files=files)
             
         return UploadResult(**response_data)
 
