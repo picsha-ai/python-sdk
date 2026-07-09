@@ -8,16 +8,21 @@ from .models import Asset, SearchResult, UploadResult
 class BaseClient:
     """Base class for shared client configurations."""
     DEFAULT_BASE_URL = "https://api.picsha.ai/v1"
+    # httpx's default 5s read timeout is too tight for AI-mode search (embedding
+    # generation + vector query) and for large uploads.
+    DEFAULT_TIMEOUT = 60.0
 
-    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None):
+    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None,
+                 timeout: Optional[float] = None):
         self.api_key = api_key or os.environ.get("PICSHA_API_KEY")
         if not self.api_key:
             raise PicshaAuthError("API Key is missing. Pass it to the Client or set PICSHA_API_KEY env var.")
-            
+
         self.base_url = base_url or self.DEFAULT_BASE_URL
+        self.timeout = timeout if timeout is not None else self.DEFAULT_TIMEOUT
         self.headers = {
             "Authorization": f"Bearer {self.api_key}",
-            "User-Agent": "picsha-python-sdk/0.2.0"
+            "User-Agent": "picsha-python-sdk/0.2.1"
         }
 
     def _handle_error(self, response: httpx.Response):
@@ -33,9 +38,10 @@ class BaseClient:
 class Client(BaseClient):
     """Synchronous client for interacting with the Picsha AI API."""
     
-    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None):
-        super().__init__(api_key, base_url)
-        self._client = httpx.Client(base_url=self.base_url, headers=self.headers)
+    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None,
+                 timeout: Optional[float] = None):
+        super().__init__(api_key, base_url, timeout)
+        self._client = httpx.Client(base_url=self.base_url, headers=self.headers, timeout=self.timeout)
 
     def _request(self, method: str, path: str, **kwargs) -> Any:
         response = self._client.request(method, path, **kwargs)
@@ -85,9 +91,10 @@ class Client(BaseClient):
 class AsyncClient(BaseClient):
     """Asynchronous client for interacting with the Picsha AI API."""
     
-    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None):
-        super().__init__(api_key, base_url)
-        self._client = httpx.AsyncClient(base_url=self.base_url, headers=self.headers)
+    def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None,
+                 timeout: Optional[float] = None):
+        super().__init__(api_key, base_url, timeout)
+        self._client = httpx.AsyncClient(base_url=self.base_url, headers=self.headers, timeout=self.timeout)
 
     async def _request(self, method: str, path: str, **kwargs) -> Any:
         response = await self._client.request(method, path, **kwargs)

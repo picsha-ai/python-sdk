@@ -118,3 +118,14 @@ class TestAsset:
     def test_extra_fields_preserved(self):
         asset = Asset(id="a1", url="u", aiAnalysis={"summaryShort": "hi"})
         assert asset.model_extra["aiAnalysis"]["summaryShort"] == "hi"
+
+
+class TestTimeout:
+    def test_default_timeout_is_generous(self):
+        c = Client(api_key="sk_test_dummy")
+        assert c.timeout == 60.0
+        assert c._client.timeout.read == 60.0
+
+    def test_timeout_override(self):
+        c = Client(api_key="sk_test_dummy", timeout=5.0)
+        assert c._client.timeout.read == 5.0
