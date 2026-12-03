@@ -3,6 +3,7 @@ name = "picsha"
 version = "0.3.1"
 description = "Official Python SDK for Picsha AI - Store, Encode, Understand."
 authors = ["Peter <peter@picsha.ai>"]
+license = "MIT"
 readme = "README.md"
 packages = [{include = "picsha"}]
 

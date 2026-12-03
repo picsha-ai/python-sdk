@@ -130,3 +130,7 @@ poetry run pytest
 ```
 
 See the `notebooks/` directory for a full example.
+
+## License
+
+[MIT](LICENSE)
