@@ -77,13 +77,19 @@ class BaseClient:
         return httpx.Timeout(self.timeout, write=None, read=None)
 
     def _handle_error(self, response: httpx.Response):
-        if response.status_code in (401, 403):
-            raise PicshaAuthError("Unauthorized. Invalid API key or insufficient permissions.")
-
         try:
             error_data = response.json()
         except Exception:
             error_data = {"text": response.text}
+        if not isinstance(error_data, dict):
+            error_data = {"body": error_data}
+
+        if response.status_code in (401, 403):
+            raise PicshaAuthError(
+                "Unauthorized. Invalid API key or insufficient permissions.",
+                status_code=response.status_code, details=error_data,
+            )
+
         raise PicshaAPIError(f"API Request Failed to {response.url.path}", status_code=response.status_code, details=error_data)
 
     # --- Request building, shared by the sync and async clients ---

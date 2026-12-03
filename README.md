@@ -115,8 +115,9 @@ asyncio.run(main())
 ```python
 try:
     client.get_asset("does-not-exist")
-except picsha.PicshaAuthError:
-    ...  # 401 or 403: the key is wrong or lacks access
+except picsha.PicshaAuthError as err:
+    # 401: the key is wrong. 403: the key lacks access.
+    print(err.status_code, err.details)
 except picsha.PicshaAPIError as err:
     print(err.status_code, err.details)
 ```

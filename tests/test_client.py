@@ -378,8 +378,32 @@ class TestAsset:
 class TestErrors:
     def test_401_raises_auth_error(self):
         c = make_client(lambda req: httpx.Response(401, json={"message": "Unauthorized"}))
-        with pytest.raises(PicshaAuthError):
+        with pytest.raises(PicshaAuthError) as err:
             c.search("beach")
+        assert err.value.status_code == 401
+        assert err.value.details == {"message": "Unauthorized"}
+        assert "HTTP 401" in str(err.value)
+
+    def test_403_raises_auth_error_with_status(self):
+        c = make_client(lambda req: httpx.Response(403, json={"message": "x-org-id does not match"}))
+        with pytest.raises(PicshaAuthError) as err:
+            c.get_asset("someone-elses")
+        assert err.value.status_code == 403
+        assert err.value.details == {"message": "x-org-id does not match"}
+
+    def test_auth_error_with_non_json_body(self):
+        c = make_client(lambda req: httpx.Response(403, text="Forbidden"))
+        with pytest.raises(PicshaAuthError) as err:
+            c.search("beach")
+        assert err.value.status_code == 403
+        assert err.value.details == {"text": "Forbidden"}
+
+    def test_missing_key_has_no_status(self, monkeypatch):
+        monkeypatch.delenv("PICSHA_API_KEY", raising=False)
+        with pytest.raises(PicshaAuthError) as err:
+            Client()
+        assert err.value.status_code is None
+        assert "HTTP" not in str(err.value)
 
     def test_other_errors_carry_status_and_details(self):
         c = make_client(lambda req: httpx.Response(404, json={"message": "Asset not found"}))
